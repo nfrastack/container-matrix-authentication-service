@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[init]
+name = 20-mas
+manifest_version = 1
+run = sequential
+
+[step.bootstrap_filesystem]
+[if:file:/container/state/restart=missing]
+op = call
+func = mas_bootstrap_filesystem
+on-fail = exit
+
+[step.generate_configuration]
+[if:file:/container/state/restart=missing]
+op = call
+func = mas_generate_configuration
+on-fail = exit

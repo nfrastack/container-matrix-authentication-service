@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[service]
+manifest_version = 1
+command = /usr/local/bin/mas-cli
+args = -c ${CONFIG_PATH}/${CONFIG_FILE} ${MAS_ARGS} server
+user = ${MAS_USER}
+dir = /container/data/mas
+name = Matrix Authentication Service
+version_from = exec:mas-cli -V
+version_match = ([0-9]+\.[0-9]+\.[0-9]+)
+
+[restart]
+restarts = 0
+forever = true
+fatal-exits =
+on-fatal-message = Matrix Authentication Service stopped unexpectedly - check the config and container logs
+
+[log]
+type = console
+prefix = [mas]

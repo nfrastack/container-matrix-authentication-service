@@ -1,0 +1,377 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[func.mas_bootstrap_filesystem]
+[func.mas_bootstrap_filesystem.body.dirs]
+op = create_folder
+path = ${CONFIG_PATH},${DATA_PATH},${LOG_PATH}
+owner = ${MAS_USER}:${MAS_GROUP}
+mode = 755
+on-fail = exit
+
+[func.mas_generate_configuration]
+[func.mas_generate_configuration.body.secrets]
+op = transform_var
+from = file
+vars = DB_HOST,DB_NAME,DB_PASS,DB_PORT,DB_USER,MATRIX_HOMESERVER_SECRET,MAIL_SMTP_PASS,PROVIDER_CLIENT_SECRET
+on-fail = exit
+
+[func.mas_generate_configuration.body.config-generate]
+[if:file:${CONFIG_PATH}/${CONFIG_FILE}=missing]
+op = exec
+command = mas-cli config generate
+capture = MAS_GENERATED_CONFIG
+on-fail = exit
+
+[func.mas_generate_configuration.body.config-write]
+[if:file:${CONFIG_PATH}/${CONFIG_FILE}=missing]
+op = write_file
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+owner = ${MAS_USER}:${MAS_GROUP}
+mode = 640
+text = ${MAS_GENERATED_CONFIG}
+on-fail = exit
+
+[func.mas_generate_configuration.body.db-require-host]
+[if:DB_STRING=]
+op = require
+var = DB_HOST
+message = Need to set DB_HOST (or DB_STRING)
+on-fail = exit
+
+[func.mas_generate_configuration.body.db-require-port]
+[if:DB_STRING=]
+op = require
+var = DB_PORT
+message = Need to set DB_PORT (or DB_STRING)
+on-fail = exit
+
+[func.mas_generate_configuration.body.db-require-user]
+[if:DB_STRING=]
+op = require
+var = DB_USER
+message = Need to set DB_USER (or DB_STRING)
+on-fail = exit
+
+[func.mas_generate_configuration.body.db-require-pass]
+[if:DB_STRING=]
+op = require
+var = DB_PASS
+message = Need to set DB_PASS (or DB_STRING)
+on-fail = exit
+
+[func.mas_generate_configuration.body.db-require-name]
+[if:DB_STRING=]
+op = require
+var = DB_NAME
+message = Need to set DB_NAME (or DB_STRING)
+on-fail = exit
+
+[func.mas_generate_configuration.body.db-string]
+[if:DB_STRING=]
+op = env
+set = DB_STRING=postgres://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/${DB_NAME}
+on-fail = exit
+
+[func.mas_generate_configuration.body.db-uri]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = database.uri
+value = ${DB_STRING}
+on-fail = exit
+
+[func.mas_generate_configuration.body.db-max-connections]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = database.max_connections
+value = ${DB_CONNECTIONS_MAX}
+on-fail = exit
+
+[func.mas_generate_configuration.body.db-min-connections]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = database.min_connections
+value = ${DB_CONNECTIONS_MIN}
+on-fail = exit
+
+[func.mas_generate_configuration.body.db-connect-timeout]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = database.connect_timeout
+value = ${DB_TIMEOUT_CONNECT}
+on-fail = exit
+
+[func.mas_generate_configuration.body.db-idle-timeout]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = database.idle_timeout
+value = ${DB_TIMEOUT_IDLE}
+on-fail = exit
+
+[func.mas_generate_configuration.body.db-max-lifetime]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = database.max_lifetime
+value = ${DB_LIFETIME_MAX}
+on-fail = exit
+
+[func.mas_generate_configuration.body.matrix-require-type]
+op = require
+var = MATRIX_HOMESERVER_TYPE
+message = Need to set MATRIX_HOMESERVER_TYPE (Homeserver Type)
+on-fail = exit
+
+[func.mas_generate_configuration.body.matrix-require-homeserver]
+op = require
+var = MATRIX_HOMESERVER
+message = Need to set MATRIX_HOMESERVER (Homeserver Information)
+on-fail = exit
+
+[func.mas_generate_configuration.body.matrix-require-endpoint]
+op = require
+var = MATRIX_HOMESERVER_ENDPOINT
+message = Need to set MATRIX_HOMESERVER_ENDPOINT (Endpoint URL)
+on-fail = exit
+
+[func.mas_generate_configuration.body.matrix-kind]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = matrix.kind
+value = ${MATRIX_HOMESERVER_TYPE}
+on-fail = exit
+
+[func.mas_generate_configuration.body.matrix-homeserver]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = matrix.homeserver
+value = ${MATRIX_HOMESERVER}
+on-fail = exit
+
+[func.mas_generate_configuration.body.matrix-endpoint]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = matrix.endpoint
+value = ${MATRIX_HOMESERVER_ENDPOINT}
+on-fail = exit
+
+[func.mas_generate_configuration.body.matrix-secret-require]
+[if:MATRIX_HOMESERVER_SECRET_FILE=]
+op = require
+var = MATRIX_HOMESERVER_SECRET
+message = Need to set MATRIX_HOMESERVER_SECRET (Shared secret) or MATRIX_HOMESERVER_SECRET_FILE
+on-fail = exit
+
+[func.mas_generate_configuration.body.matrix-secret-file]
+[if:MATRIX_HOMESERVER_SECRET_FILE!=]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = matrix.secret_file
+value = ${MATRIX_HOMESERVER_SECRET_FILE}
+on-fail = exit
+
+[func.mas_generate_configuration.body.matrix-secret]
+[if:MATRIX_HOMESERVER_SECRET_FILE=]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = matrix.secret
+value = ${MATRIX_HOMESERVER_SECRET}
+on-fail = exit
+
+[func.mas_generate_configuration.body.email-require-from]
+op = require
+var = MAIL_FROM
+message = Need to set MAIL_FROM (Email From Address)
+on-fail = exit
+
+[func.mas_generate_configuration.body.email-require-reply-to]
+op = require
+var = MAIL_REPLY_TO
+message = Need to set MAIL_REPLY_TO (Email Reply-To Address)
+on-fail = exit
+
+[func.mas_generate_configuration.body.email-require-type]
+op = require
+var = MAIL_TYPE
+message = Need to set MAIL_TYPE (Email Transport - none, smtp)
+on-fail = exit
+
+[func.mas_generate_configuration.body.email-from]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = email.from
+value = ${MAIL_FROM}
+on-fail = exit
+
+[func.mas_generate_configuration.body.email-reply-to]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = email.reply_to
+value = ${MAIL_REPLY_TO}
+on-fail = exit
+
+[func.mas_generate_configuration.body.email-transport-smtp]
+[if:MAIL_TYPE=smtp]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = email.transport
+value = smtp
+on-fail = exit
+
+[func.mas_generate_configuration.body.smtp-require-mode]
+[if:MAIL_TYPE=smtp]
+op = require
+var = MAIL_SMTP_MODE
+message = Need to set MAIL_SMTP_MODE (SMTP Mode - plain, ssl, starttls)
+on-fail = exit
+
+[func.mas_generate_configuration.body.smtp-require-host]
+[if:MAIL_TYPE=smtp]
+op = require
+var = MAIL_SMTP_HOST
+message = Need to set MAIL_SMTP_HOST (SMTP Hostname)
+on-fail = exit
+
+[func.mas_generate_configuration.body.smtp-require-port]
+[if:MAIL_TYPE=smtp]
+op = require
+var = MAIL_SMTP_PORT
+message = Need to set MAIL_SMTP_PORT (SMTP Port)
+on-fail = exit
+
+[func.mas_generate_configuration.body.smtp-mode]
+[if:MAIL_TYPE=smtp]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = email.mode
+value = ${MAIL_SMTP_MODE}
+on-fail = exit
+
+[func.mas_generate_configuration.body.smtp-hostname]
+[if:MAIL_TYPE=smtp]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = email.hostname
+value = ${MAIL_SMTP_HOST}
+on-fail = exit
+
+[func.mas_generate_configuration.body.smtp-port]
+[if:MAIL_TYPE=smtp]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = email.port
+value = ${MAIL_SMTP_PORT}
+on-fail = exit
+
+[func.mas_generate_configuration.body.smtp-username]
+[if:MAIL_TYPE=smtp]
+[if:MAIL_SMTP_USER!=]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = email.username
+value = ${MAIL_SMTP_USER}
+on-fail = exit
+
+[func.mas_generate_configuration.body.smtp-password]
+[if:MAIL_TYPE=smtp]
+[if:MAIL_SMTP_PASS!=]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = email.password
+value = ${MAIL_SMTP_PASS}
+on-fail = exit
+
+[func.mas_generate_configuration.body.email-transport-none]
+[if:MAIL_TYPE=none]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = email.transport
+value = blackhole
+on-fail = exit
+
+[func.mas_generate_configuration.body.http-require-mas-url]
+op = require
+var = MAS_URL
+message = Need to set MAS_URL (MAS Public URL)
+on-fail = exit
+
+[func.mas_generate_configuration.body.http-require-issuer]
+op = require
+var = OIDC_ISSUER_URL
+message = Need to set OIDC_ISSUER_URL (OIDC Issuer URL)
+on-fail = exit
+
+[func.mas_generate_configuration.body.http-public-base]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = http.public_base
+value = ${MAS_URL}
+on-fail = exit
+
+[func.mas_generate_configuration.body.http-issuer]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = http.issuer
+value = ${OIDC_ISSUER_URL}
+on-fail = exit
+
+[func.mas_generate_configuration.body.normalize-bools]
+op = transform_var
+from = bool
+as = truefalse
+case = lower
+vars = LISTENER_PUBLIC_PROXY_PROTOCOL,LISTENER_INTERNAL_PROXY_PROTOCOL,PROVIDER_FETCH_USERINFO
+on-fail = exit
+
+[func.mas_generate_configuration.body.listeners-seed]
+op = env
+set = MAS_LISTENERS_JSON=[{"name":"${LISTENER_PUBLIC_NAME}","resources":[
+on-fail = exit
+
+[func.mas_generate_configuration.body.listeners-public]
+op = loop
+from = list:${LISTENER_PUBLIC_RESOURCES}
+item = RES
+on-fail = exit
+
+[func.mas_generate_configuration.body.listeners-public.body.append]
+op = env
+set = MAS_LISTENERS_JSON=${MAS_LISTENERS_JSON}{"name":"${ITEM}"},
+on-fail = exit
+
+[func.mas_generate_configuration.body.listeners-public-close]
+op = env
+set = MAS_LISTENERS_JSON=${MAS_LISTENERS_JSON%,}],"binds":[{"host":"${LISTENER_PUBLIC_IP}","port":${LISTENER_PUBLIC_PORT}}],"proxy_protocol":${LISTENER_PUBLIC_PROXY_PROTOCOL}},{"name":"${LISTENER_INTERNAL_NAME}","resources":[
+on-fail = exit
+
+[func.mas_generate_configuration.body.listeners-internal]
+op = loop
+from = list:${LISTENER_INTERNAL_RESOURCES}
+item = RES
+on-fail = exit
+
+[func.mas_generate_configuration.body.listeners-internal.body.append]
+op = env
+set = MAS_LISTENERS_JSON=${MAS_LISTENERS_JSON}{"name":"${ITEM}"},
+on-fail = exit
+
+[func.mas_generate_configuration.body.listeners-internal-close]
+op = env
+set = MAS_LISTENERS_JSON=${MAS_LISTENERS_JSON%,}],"binds":[{"host":"${LISTENER_INTERNAL_IP}","port":${LISTENER_INTERNAL_PORT}}],"proxy_protocol":${LISTENER_INTERNAL_PROXY_PROTOCOL}}]
+on-fail = exit
+
+[func.mas_generate_configuration.body.listeners]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = http.listeners
+value = ${MAS_LISTENERS_JSON}
+on-fail = exit
+
+[func.mas_generate_configuration.body.upstream-oauth2]
+[if:PROVIDER_ID!=]
+op = yaml
+file = ${CONFIG_PATH}/${CONFIG_FILE}
+path = upstream_oauth2
+value = {"providers":[{"id":"${PROVIDER_ID}","human_name":"${PROVIDER_HUMAN_NAME}","issuer":"${PROVIDER_ISSUER}","client_id":"${PROVIDER_CLIENT_ID}","client_secret":"${PROVIDER_CLIENT_SECRET}","token_endpoint_auth_method":"${PROVIDER_TOKEN_ENDPOINT_AUTH_METHOD}","scope":"${PROVIDER_SCOPE}","discovery_mode":"${PROVIDER_DISCOVERY_MODE}","fetch_userinfo":${PROVIDER_FETCH_USERINFO},"claims_imports":{"localpart":{"action":"require","template":"{{ user.preferred_username }}","on_conflict":"add"},"displayname":{"action":"suggest","template":"{{ user.given_name }} {{ user.family_name }}"},"email":{"action":"suggest","template":"{{ user.email }}","set_email_verification":"always"}}}]}
+
+on-fail = exit
