@@ -41,9 +41,6 @@ RUN echo "" && \
               && \
     MAS_BUILD_DEPS_ALPINE=" \
                                 curl \
-                                #$nodejs \
-                                #$npm \
-                                #$rust \
                             " \
                             && \
     \
