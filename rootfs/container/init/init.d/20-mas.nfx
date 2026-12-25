@@ -18,3 +18,13 @@ on-fail = exit
 op = call
 func = mas_generate_configuration
 on-fail = exit
+
+[step.wait_for_database]
+[if:DB_STRING=]
+op = wait
+type = pgsql
+host = ${DB_HOST}
+port = ${DB_PORT:-5432}
+user = ${DB_USER}
+timeout = 120s
+on-fail = exit

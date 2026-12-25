@@ -21,3 +21,4 @@ on-fatal-message = Matrix Authentication Service stopped unexpectedly - check th
 [log]
 type = console
 prefix = [mas]
+strip_prefix = ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})\s+
