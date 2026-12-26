@@ -18,7 +18,7 @@ LABEL \
         org.opencontainers.image.licenses="MIT"
 
 ARG \
-    MAS_VERSION="v1.31.0" \
+    MAS_VERSION="v1.31.1" \
     MAS_REPO_URL="https://github.com/element-hq/matrix-authentication-service" \
  \
     GIT_SHA
